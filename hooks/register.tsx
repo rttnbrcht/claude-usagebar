@@ -1,0 +1,144 @@
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register, SessionUsage } from 'claude-code'
+
+import type { Meter, Usage } from '../types'
+
+const isShown = atom({ plugin: 'usagebar', key: 'isShown' } as const, false)
+const usage = atom({ plugin: 'usagebar', key: 'usage' } as const, null)
+
+const toUsage = (u: SessionUsage): Usage => {
+  const limit = (kind: string): Meter | null => {
+    const found = u.rateLimits.find(one => one.kind === kind)
+
+    return found ? { percent: found.percentUsed, resetsAt: found.resetsAt } : null
+  }
+
+  return {
+    context: u.context.percent === undefined ? null : { percent: u.context.percent },
+    session: limit('five_hour'),
+    weekly: limit('seven_day'),
+  }
+}
+
+const refresh = async ($: EngineInterface) => {
+  const u = toUsage(await $.session.usage())
+  await update($, usage, () => u)
+}
+
+const clamp = (percent: number) => Math.max(0, Math.min(100, percent))
+
+// Terminal: a short run of cells.
+const cells = (percent: number, width = 6) => {
+  const filled = Math.round((clamp(percent) / 100) * width)
+
+  return '━'.repeat(filled) + '─'.repeat(width - filled)
+}
+
+const colorFor = (percent: number) =>
+  percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
+
+const resetLabel = (iso?: string) => {
+  if (!iso) {
+    return ''
+  }
+  const ms = new Date(iso).getTime() - Date.now()
+  if (!(ms > 0)) {
+    return ''
+  }
+  const minutes = Math.round(ms / 60000)
+  if (minutes < 60) {
+    return ` ↻${minutes}m`
+  }
+  const hours = Math.round(minutes / 60)
+
+  return hours < 48 ? ` ↻${hours}u` : ` ↻${Math.round(hours / 24)}d`
+}
+
+export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    await $.command.register({
+      name: 'usagebar',
+      description: 'Toon of verberg de usage-balk boven het invoerveld',
+    })
+    if ((await $.store.get('isShown')) === true) {
+      await update($, isShown, () => true)
+    }
+    await refresh($)
+
+    return next(e)
+  })
+
+  on('command.run', { command: 'usagebar' }, async $ => {
+    const shown = !(await read($, isShown))
+    await update($, isShown, () => shown)
+    await $.store.set('isShown', shown)
+    if (shown) {
+      await refresh($)
+    }
+
+    return { text: shown ? 'Usage-balk aan.' : 'Usage-balk uit.' }
+  })
+
+  on('session.measure', async ($, e, next) => {
+    await refresh($)
+
+    return next(e)
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.props.hasSurvey || !(await read($, isShown))) {
+      return next(e)
+    }
+
+    const u = await read($, usage)
+    const meters: [string, Meter | null | undefined][] = [
+      ['Context', u?.context],
+      ['Sessie', u?.session],
+      ['Week', u?.weekly],
+    ]
+
+    if (e.surface === 'desktop' || e.surface === 'vscode') {
+      const { Box, Text } = $.ui.resolve(e)
+
+      return (
+        <Box flexDirection="row" gap="lg">
+          {meters.map(([label, m]) => (
+            <Text size="caption" tabular>
+              <Text dimColor>{label} </Text>
+              {m ? (
+                <Text>
+                  <Text color={colorFor(m.percent)}>{cells(m.percent, 8)}</Text>
+                  <Text> {Math.round(m.percent)}%</Text>
+                  <Text dimColor>{resetLabel(m.resetsAt)}</Text>
+                </Text>
+              ) : (
+                <Text dimColor>–</Text>
+              )}
+            </Text>
+          ))}
+        </Box>
+      )
+    }
+
+    const { Box, Text } = $.ui.resolve(e)
+
+    return (
+      <Box flexDirection="row" gap={2}>
+        {meters.map(([label, m]) => (
+          <Text>
+            <Text dimColor>{label} </Text>
+            {m ? (
+              <Text>
+                <Text color={colorFor(m.percent)}>{cells(m.percent)}</Text>
+                <Text> {Math.round(m.percent)}%</Text>
+                <Text dimColor>{resetLabel(m.resetsAt)}</Text>
+              </Text>
+            ) : (
+              <Text dimColor>–</Text>
+            )}
+          </Text>
+        ))}
+      </Box>
+    )
+  })
+}

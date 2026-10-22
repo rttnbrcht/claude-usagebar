@@ -1,0 +1,1 @@
+{ "name": "usagebar", "version": "0.1.0", "description": "Thin band above the prompt with context usage, session limit and weekly limit; toggle with /usagebar", "license": "MIT", "types": "./types/index.d.ts" }

@@ -1,0 +1,5 @@
+{
+  "name": "claude-usagebar",
+  "owner": { "name": "rttnbrcht" },
+  "plugins": [{ "name": "usagebar", "source": "./" }]
+}
