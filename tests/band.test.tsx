@@ -32,7 +32,12 @@ test('the band shows the three meters on every surface', async ($, on) => {
   }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.command.run({ command: 'usagebar', args: '' })
+  await $.command.run({
+    command: 'usagebar',
+    args: '',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 100 },
+  })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })

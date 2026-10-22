@@ -27,12 +27,12 @@ const refresh = async ($: EngineInterface) => {
 
 const clamp = (percent: number) => Math.max(0, Math.min(100, percent))
 
-// Terminal: a short run of cells.
-const cells = (percent: number, width = 6) => {
-  const filled = Math.round((clamp(percent) / 100) * width)
+const filledOf = (percent: number, width: number) =>
+  Math.round((clamp(percent) / 100) * width)
 
-  return '━'.repeat(filled) + '─'.repeat(width - filled)
-}
+// Room for a bar in one third of the band, after its label, percent and reset.
+const barWidth = (columns: number, label: string) =>
+  Math.max(4, Math.floor(columns / 3) - label.length - 14)
 
 const colorFor = (percent: number) =>
   percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
@@ -97,25 +97,34 @@ export const register: Register = on => {
       ['Week', u?.weekly],
     ]
 
+    const columns = e.props.bodyColumns || e.viewport?.columns || 90
+
     if (e.surface === 'desktop' || e.surface === 'vscode') {
       const { Box, Text } = $.ui.resolve(e)
 
       return (
-        <Box flexDirection="row" gap="lg">
-          {meters.map(([label, m]) => (
-            <Text size="caption" tabular>
-              <Text dimColor>{label} </Text>
-              {m ? (
-                <Text>
-                  <Text color={colorFor(m.percent)}>{cells(m.percent, 8)}</Text>
-                  <Text> {Math.round(m.percent)}%</Text>
-                  <Text dimColor>{resetLabel(m.resetsAt)}</Text>
+        <Box flexDirection="row" width="100%">
+          {meters.map(([label, m]) => {
+            // Caption text runs narrower than a body cell: a little more fits.
+            const width = Math.round(barWidth(columns, label) * 1.15)
+            const filled = m ? filledOf(m.percent, width) : 0
+
+            return (
+              <Box key={label} width="33%" flexShrink={1}>
+                <Text size="caption" tabular wrap="truncate">
+                  <Text dimColor>{label} </Text>
+                  <Text mono color={m ? colorFor(m.percent) : 'subtle'}>
+                    {'▬'.repeat(filled)}
+                  </Text>
+                  <Text mono color="subtle">
+                    {'▬'.repeat(width - filled)}
+                  </Text>
+                  <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
+                  <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
                 </Text>
-              ) : (
-                <Text dimColor>–</Text>
-              )}
-            </Text>
-          ))}
+              </Box>
+            )
+          })}
         </Box>
       )
     }
@@ -123,21 +132,23 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
 
     return (
-      <Box flexDirection="row" gap={2}>
-        {meters.map(([label, m]) => (
-          <Text>
-            <Text dimColor>{label} </Text>
-            {m ? (
-              <Text>
-                <Text color={colorFor(m.percent)}>{cells(m.percent)}</Text>
-                <Text> {Math.round(m.percent)}%</Text>
-                <Text dimColor>{resetLabel(m.resetsAt)}</Text>
+      <Box flexDirection="row" width="100%">
+        {meters.map(([label, m]) => {
+          const width = barWidth(columns, label)
+          const filled = m ? filledOf(m.percent, width) : 0
+
+          return (
+            <Box key={label} width="33%" flexShrink={1}>
+              <Text wrap="truncate">
+                <Text dimColor>{label} </Text>
+                <Text color={m ? colorFor(m.percent) : 'subtle'}>{'━'.repeat(filled)}</Text>
+                <Text dimColor>{'─'.repeat(width - filled)}</Text>
+                <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
+                <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
               </Text>
-            ) : (
-              <Text dimColor>–</Text>
-            )}
-          </Text>
-        ))}
+            </Box>
+          )
+        })}
       </Box>
     )
   })
