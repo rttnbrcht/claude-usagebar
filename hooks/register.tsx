@@ -103,21 +103,20 @@ export const register: Register = on => {
       const { Box, Text } = $.ui.resolve(e)
 
       return (
-        <Box flexDirection="row" width="100%">
+        <Box flexDirection="row" justifyContent="space-between" width="100%" paddingY={0}>
           {meters.map(([label, m]) => {
-            // Caption text runs narrower than a body cell: a little more fits.
-            const width = Math.round(barWidth(columns, label) * 1.15)
+            const width = barWidth(columns, label)
             const filled = m ? filledOf(m.percent, width) : 0
 
             return (
-              <Box key={label} width="33%" flexShrink={1}>
-                <Text size="caption" tabular wrap="truncate">
+              <Box key={label} flexShrink={1}>
+                <Text size="footnote" tabular wrap="truncate">
                   <Text dimColor>{label} </Text>
-                  <Text mono color={m ? colorFor(m.percent) : 'subtle'}>
-                    {'▬'.repeat(filled)}
+                  <Text size="caption" mono color={m ? colorFor(m.percent) : 'subtle'}>
+                    {'█'.repeat(filled)}
                   </Text>
-                  <Text mono color="subtle">
-                    {'▬'.repeat(width - filled)}
+                  <Text size="caption" mono color="subtle">
+                    {'█'.repeat(width - filled)}
                   </Text>
                   <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
                   <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
