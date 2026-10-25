@@ -70,14 +70,14 @@ const resetLabel = (iso?: string) => {
   }
   const hours = Math.round(minutes / 60)
 
-  return hours < 48 ? ` ↻${hours}u` : ` ↻${Math.round(hours / 24)}d`
+  return hours < 48 ? ` ↻${hours}h` : ` ↻${Math.round(hours / 24)}d`
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'usagebar',
-      description: 'Toon of verberg de usage-balk boven het invoerveld',
+      description: 'Show or hide the usage bar above the prompt',
     })
     if ((await $.store.get('isShown')) === true) {
       await update($, isShown, () => true)
@@ -95,7 +95,7 @@ export const register: Register = on => {
       await refresh($)
     }
 
-    return { text: shown ? 'Usage-balk aan.' : 'Usage-balk uit.' }
+    return { text: shown ? 'Usage bar on.' : 'Usage bar off.' }
   })
 
   on('session.measure', async ($, e, next) => {
@@ -112,7 +112,7 @@ export const register: Register = on => {
     const u = await read($, usage)
     const meters: [string, Meter | null | undefined][] = [
       ['Context', u?.context],
-      ['Sessie', u?.session],
+      ['Session', u?.session],
       ['Week', u?.weekly],
     ]
 
@@ -130,7 +130,7 @@ export const register: Register = on => {
               </Text>
               <Svg
                 source={barSvg(m ? clamp(m.percent) : 0, m ? colorFor(m.percent) : 'subtle')}
-                alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} onbekend`}
+                alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} unknown`}
                 width={BAR_PX.width}
                 height={BAR_PX.height}
               />
