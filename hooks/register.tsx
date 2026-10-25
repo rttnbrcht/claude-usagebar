@@ -37,6 +37,25 @@ const barWidth = (columns: number, label: string) =>
 const colorFor = (percent: number) =>
   percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
 
+// The desktop draws the bar as an image, so it takes fixed colors, not the theme's.
+const BAR_PX = { width: 120, height: 6 }
+const BAR_FILL = { claude: '#D97757', warning: '#E0A030', error: '#D9443B', subtle: '#8A8A8A' }
+
+const barSvg = (percent: number, color: keyof typeof BAR_FILL) => {
+  const { width, height } = BAR_PX
+  const r = height / 2
+  const filled = (percent / 100) * width
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<clipPath id="c"><rect width="${width}" height="${height}" rx="${r}"/></clipPath>` +
+    `<g clip-path="url(#c)">` +
+    `<rect width="${width}" height="${height}" fill="#8A8A8A" fill-opacity="0.25"/>` +
+    `<rect width="${filled}" height="${height}" fill="${BAR_FILL[color]}"/>` +
+    `</g></svg>`
+  )
+}
+
 const resetLabel = (iso?: string) => {
   if (!iso) {
     return ''
@@ -100,30 +119,27 @@ export const register: Register = on => {
     const columns = e.props.bodyColumns || e.viewport?.columns || 90
 
     if (e.surface === 'desktop' || e.surface === 'vscode') {
-      const { Box, Text } = $.ui.resolve(e)
+      const { Box, Text, Svg } = $.ui.resolve(e)
 
       return (
         <Box flexDirection="row" justifyContent="space-between" width="100%" paddingY={0}>
-          {meters.map(([label, m]) => {
-            const width = barWidth(columns, label)
-            const filled = m ? filledOf(m.percent, width) : 0
-
-            return (
-              <Box key={label} flexShrink={1}>
-                <Text size="footnote" tabular wrap="truncate">
-                  <Text dimColor>{label} </Text>
-                  <Text size="caption" mono color={m ? colorFor(m.percent) : 'subtle'}>
-                    {'█'.repeat(filled)}
-                  </Text>
-                  <Text size="caption" mono color="subtle">
-                    {'█'.repeat(width - filled)}
-                  </Text>
-                  <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
-                  <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
-                </Text>
-              </Box>
-            )
-          })}
+          {meters.map(([label, m]) => (
+            <Box key={label} flexDirection="row" alignItems="center" gap={1} flexShrink={1}>
+              <Text size="footnote" dimColor>
+                {label}
+              </Text>
+              <Svg
+                source={barSvg(m ? clamp(m.percent) : 0, m ? colorFor(m.percent) : 'subtle')}
+                alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} onbekend`}
+                width={BAR_PX.width}
+                height={BAR_PX.height}
+              />
+              <Text size="footnote" tabular wrap="truncate">
+                <Text dimColor={!m}>{m ? `${Math.round(m.percent)}%` : '–'}</Text>
+                <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
+              </Text>
+            </Box>
+          ))}
         </Box>
       )
     }

@@ -43,6 +43,11 @@ test('the band shows the three meters on every surface', async ($, on) => {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /42%/ }))?.text).toContain('42%')
     expect((await ui.find({ type: 'Text', text: /75%/ }))?.text).toContain('75%')
+    if (surface === 'desktop') {
+      // The desktop draws smooth bars, no block characters.
+      expect(await ui.find({ type: 'Svg' })).toBeTruthy()
+      expect(await ui.find({ type: 'Text', text: /█/ })).toBeFalsy()
+    }
     await ui.unmount()
   }
 })
