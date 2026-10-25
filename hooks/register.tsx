@@ -54,17 +54,6 @@ const resetLabel = (iso?: string) => {
   return hours < 48 ? ` ↻${hours}u` : ` ↻${Math.round(hours / 24)}d`
 }
 
-const readMeters = async ($: EngineInterface) => {
-  const u = await read($, usage)
-  const meters: [string, Meter | null | undefined][] = [
-    ['Context', u?.context],
-    ['Sessie', u?.session],
-    ['Week', u?.weekly],
-  ]
-
-  return meters
-}
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -97,14 +86,47 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // On the desktop the band sits in a grey frame; the hint line below has none.
-    const isGraphical = e.surface === 'desktop' || e.surface === 'vscode'
-    if (isGraphical || e.props.hasSurvey || !(await read($, isShown))) {
+    if (e.props.hasSurvey || !(await read($, isShown))) {
       return next(e)
     }
 
-    const meters = await readMeters($)
+    const u = await read($, usage)
+    const meters: [string, Meter | null | undefined][] = [
+      ['Context', u?.context],
+      ['Sessie', u?.session],
+      ['Week', u?.weekly],
+    ]
+
     const columns = e.props.bodyColumns || e.viewport?.columns || 90
+
+    if (e.surface === 'desktop' || e.surface === 'vscode') {
+      const { Box, Text } = $.ui.resolve(e)
+
+      return (
+        <Box flexDirection="row" justifyContent="space-between" width="100%" paddingY={0}>
+          {meters.map(([label, m]) => {
+            const width = barWidth(columns, label)
+            const filled = m ? filledOf(m.percent, width) : 0
+
+            return (
+              <Box key={label} flexShrink={1}>
+                <Text size="footnote" tabular wrap="truncate">
+                  <Text dimColor>{label} </Text>
+                  <Text size="caption" mono color={m ? colorFor(m.percent) : 'subtle'}>
+                    {'█'.repeat(filled)}
+                  </Text>
+                  <Text size="caption" mono color="subtle">
+                    {'█'.repeat(width - filled)}
+                  </Text>
+                  <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
+                  <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
+                </Text>
+              </Box>
+            )
+          })}
+        </Box>
+      )
+    }
 
     const { Box, Text } = $.ui.resolve(e)
 
@@ -120,43 +142,6 @@ export const register: Register = on => {
                 <Text dimColor>{label} </Text>
                 <Text color={m ? colorFor(m.percent) : 'subtle'}>{'━'.repeat(filled)}</Text>
                 <Text dimColor>{'─'.repeat(width - filled)}</Text>
-                <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
-                <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
-              </Text>
-            </Box>
-          )
-        })}
-      </Box>
-    )
-  })
-
-  on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
-    const isGraphical = e.surface === 'desktop' || e.surface === 'vscode'
-    if (!isGraphical || !(await read($, isShown))) {
-      return next(e)
-    }
-
-    const meters = await readMeters($)
-    const columns = e.viewport?.columns || 90
-
-    const { Box, Text } = $.ui.resolve(e)
-
-    return (
-      <Box flexDirection="row" justifyContent="space-between" width="100%" paddingY={0}>
-        {meters.map(([label, m]) => {
-          const width = barWidth(columns, label)
-          const filled = m ? filledOf(m.percent, width) : 0
-
-          return (
-            <Box key={label} flexShrink={1}>
-              <Text size="footnote" tabular wrap="truncate">
-                <Text dimColor>{label} </Text>
-                <Text size="caption" mono color={m ? colorFor(m.percent) : 'subtle'}>
-                  {'█'.repeat(filled)}
-                </Text>
-                <Text size="caption" mono color="subtle">
-                  {'█'.repeat(width - filled)}
-                </Text>
                 <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
                 <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
               </Text>

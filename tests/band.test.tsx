@@ -15,13 +15,7 @@ const BAND = {
   },
 } as const
 
-const HINT = {
-  plugin: 'usagebar',
-  component: 'PromptHint',
-  props: { isDraft: false, isWorking: false, hint: '' },
-} as const
-
-test('the meters show on the terminal and the desktop', async ($, on) => {
+test('the band shows the three meters on every surface', async ($, on) => {
   on('command.register', () => ({ value: { command: 'usagebar' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('store.get', () => ({ value: undefined }))
@@ -45,12 +39,8 @@ test('the meters show on the terminal and the desktop', async ($, on) => {
     presentation: { isFullscreen: false, columns: 100 },
   })
 
-  // The terminal draws the band above the prompt; the desktop the hint line below.
-  for (const site of [
-    { ...BAND, surface: 'terminal' },
-    { ...HINT, surface: 'desktop' },
-  ] as const) {
-    const ui = await $.ui.mount(site)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /42%/ }))?.text).toContain('42%')
     expect((await ui.find({ type: 'Text', text: /75%/ }))?.text).toContain('75%')
     await ui.unmount()
