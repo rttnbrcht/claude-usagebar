@@ -38,11 +38,16 @@ const colorFor = (percent: number) =>
   percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
 
 // The desktop draws the bar as an image, so it takes fixed colors, not the theme's.
-const BAR_PX = { width: 120, height: 6 }
+const BAR_PX = { min: 24, max: 120, height: 6 }
 const BAR_FILL = { claude: '#D97757', warning: '#E0A030', error: '#D9443B', subtle: '#8A8A8A' }
 
-const barSvg = (percent: number, color: keyof typeof BAR_FILL) => {
-  const { width, height } = BAR_PX
+// The bars take what one third of the band leaves after the longest label and the
+// percent, so no text gets cut; a cell is a code-font character, about 7 px.
+const barPx = (columns: number) =>
+  Math.max(BAR_PX.min, Math.min(BAR_PX.max, (Math.floor(columns / 3) - 'Session'.length - 12) * 7))
+
+const barSvg = (percent: number, color: keyof typeof BAR_FILL, width: number) => {
+  const { height } = BAR_PX
   const r = height / 2
   const filled = (percent / 100) * width
 
@@ -129,9 +134,13 @@ export const register: Register = on => {
                 {label}
               </Text>
               <Svg
-                source={barSvg(m ? clamp(m.percent) : 0, m ? colorFor(m.percent) : 'subtle')}
+                source={barSvg(
+                  m ? clamp(m.percent) : 0,
+                  m ? colorFor(m.percent) : 'subtle',
+                  barPx(columns),
+                )}
                 alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} unknown`}
-                width={BAR_PX.width}
+                width={barPx(columns)}
                 height={BAR_PX.height}
               />
               <Text size="footnote" tabular wrap="truncate">
