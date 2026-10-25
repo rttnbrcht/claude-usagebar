@@ -38,25 +38,21 @@ const colorFor = (percent: number) =>
   percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
 
 // The desktop draws the bar as an image, so it takes fixed colors, not the theme's.
-const BAR_PX = { min: 24, max: 120, height: 6 }
+// The markup has no viewBox: the image sizes it, and its parts are in percent, so
+// the bar fills whatever its slot leaves, up to BAR_PX.max, with round ends at any width.
+const BAR_PX = { max: 240, height: 6 }
 const BAR_FILL = { claude: '#D97757', warning: '#E0A030', error: '#D9443B', subtle: '#8A8A8A' }
 
-// The bars take what one third of the band leaves after the longest label and the
-// percent, so no text gets cut; a cell is a code-font character, about 7 px.
-const barPx = (columns: number) =>
-  Math.max(BAR_PX.min, Math.min(BAR_PX.max, (Math.floor(columns / 3) - 'Session'.length - 12) * 7))
-
-const barSvg = (percent: number, color: keyof typeof BAR_FILL, width: number) => {
-  const { height } = BAR_PX
+const barSvg = (percent: number, color: keyof typeof BAR_FILL) => {
+  const { max, height } = BAR_PX
   const r = height / 2
-  const filled = (percent / 100) * width
 
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
-    `<clipPath id="c"><rect width="${width}" height="${height}" rx="${r}"/></clipPath>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${max}" height="${height}">` +
+    `<clipPath id="c"><rect width="100%" height="100%" rx="${r}"/></clipPath>` +
     `<g clip-path="url(#c)">` +
-    `<rect width="${width}" height="${height}" fill="#8A8A8A" fill-opacity="0.25"/>` +
-    `<rect width="${filled}" height="${height}" fill="${BAR_FILL[color]}"/>` +
+    `<rect width="100%" height="100%" fill="#8A8A8A" fill-opacity="0.25"/>` +
+    `<rect width="${percent}%" height="100%" fill="${BAR_FILL[color]}"/>` +
     `</g></svg>`
   )
 }
@@ -127,26 +123,27 @@ export const register: Register = on => {
       const { Box, Text, Svg } = $.ui.resolve(e)
 
       return (
-        <Box flexDirection="row" justifyContent="space-between" width="100%" paddingY={0}>
-          {meters.map(([label, m]) => (
-            <Box key={label} flexDirection="row" alignItems="center" gap={1} flexShrink={1}>
-              <Text size="footnote" dimColor>
-                {label}
-              </Text>
-              <Svg
-                source={barSvg(
-                  m ? clamp(m.percent) : 0,
-                  m ? colorFor(m.percent) : 'subtle',
-                  barPx(columns),
-                )}
-                alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} unknown`}
-                width={barPx(columns)}
-                height={BAR_PX.height}
-              />
-              <Text size="footnote" tabular wrap="truncate">
-                <Text dimColor={!m}>{m ? `${Math.round(m.percent)}%` : '–'}</Text>
-                <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
-              </Text>
+        <Box flexDirection="row" width="100%" paddingY={0}>
+          {meters.map(([label, m], i) => (
+            <Box key={label} flexDirection="row" alignItems="center" gap={1} width="33%">
+              <Box flexShrink={0}>
+                <Text size="footnote" dimColor>
+                  {label}
+                </Text>
+              </Box>
+              <Box flexGrow={1} flexShrink={1} minWidth={0}>
+                <Svg
+                  source={barSvg(m ? clamp(m.percent) : 0, m ? colorFor(m.percent) : 'subtle')}
+                  alt={m ? `${label} ${Math.round(m.percent)}%` : `${label} unknown`}
+                  height={BAR_PX.height}
+                />
+              </Box>
+              <Box flexShrink={0} marginRight={i < meters.length - 1 ? 2 : 0}>
+                <Text size="footnote" tabular>
+                  <Text dimColor={!m}>{m ? `${Math.round(m.percent)}%` : '–'}</Text>
+                  <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
+                </Text>
+              </Box>
             </Box>
           ))}
         </Box>
