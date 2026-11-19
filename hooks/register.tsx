@@ -57,7 +57,7 @@ const barSvg = (percent: number, color: keyof typeof BAR_FILL) => {
   )
 }
 
-const resetLabel = (iso?: string) => {
+const resetIn = (iso?: string) => {
   if (!iso) {
     return ''
   }
@@ -67,12 +67,26 @@ const resetLabel = (iso?: string) => {
   }
   const minutes = Math.round(ms / 60000)
   if (minutes < 60) {
-    return ` ↻${minutes}m`
+    return `${minutes}m`
   }
   const hours = Math.round(minutes / 60)
 
-  return hours < 48 ? ` ↻${hours}h` : ` ↻${Math.round(hours / 24)}d`
+  return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`
 }
+
+const resetLabel = (iso?: string) => {
+  const left = resetIn(iso)
+
+  return left ? ` ↻${left}` : ''
+}
+
+// The desktop's reset mark: two arrows round a circle (Tabler's "refresh", MIT).
+const RESET_PX = 12
+const RESET_SVG =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" ` +
+  `stroke="#8A8A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +
+  `<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/>` +
+  `<path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg>`
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -138,11 +152,24 @@ export const register: Register = on => {
                   height={BAR_PX.height}
                 />
               </Box>
-              <Box flexShrink={0} marginRight={i < meters.length - 1 ? 2 : 0}>
-                <Text size="footnote" tabular>
-                  <Text dimColor={!m}>{m ? `${Math.round(m.percent)}%` : '–'}</Text>
-                  <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
+              <Box
+                flexDirection="row"
+                alignItems="center"
+                gap="xs"
+                flexShrink={0}
+                marginRight={i < meters.length - 1 ? 2 : 0}
+              >
+                <Text size="footnote" tabular dimColor={!m}>
+                  {m ? `${Math.round(m.percent)}%` : '–'}
                 </Text>
+                {m && resetIn(m.resetsAt) ? (
+                  <Box flexDirection="row" alignItems="center">
+                    <Svg source={RESET_SVG} alt="resets in" width={RESET_PX} height={RESET_PX} />
+                    <Text size="footnote" tabular dimColor>
+                      {resetIn(m.resetsAt)}
+                    </Text>
+                  </Box>
+                ) : null}
               </Box>
             </Box>
           ))}

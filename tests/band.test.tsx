@@ -47,6 +47,9 @@ test('the band shows the three meters on every surface', async ($, on) => {
       // The desktop draws smooth bars, no block characters.
       expect(await ui.find({ type: 'Svg' })).toBeTruthy()
       expect(await ui.find({ type: 'Text', text: /█/ })).toBeFalsy()
+      // The reset shows as a drawn mark, not the ↻ character.
+      expect(await ui.find({ type: 'Text', text: /↻/ })).toBeFalsy()
+      expect((await ui.find({ type: 'Text', text: /^3h$/ }))?.text).toBe('3h')
     }
     await ui.unmount()
   }
