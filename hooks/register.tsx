@@ -35,13 +35,14 @@ const barWidth = (columns: number, label: string) =>
   Math.max(4, Math.floor(columns / 3) - label.length - 9)
 
 const colorFor = (percent: number) =>
-  percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'success'
+  percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'suggestion'
 
 // The desktop draws the bar as an image, so it takes fixed colors, not the theme's.
 // The markup has no viewBox: the image sizes it, and its parts are in percent, so
 // the bar fills whatever its slot leaves, up to BAR_PX.max, with round ends at any width.
 const BAR_PX = { max: 240, height: 6 }
-const BAR_FILL = { success: '#2E7D32', warning: '#E0A030', error: '#D9443B', subtle: '#8A8A8A' }
+// suggestion: the app's own accent blue (blue-450), as its plan usage bars use.
+const BAR_FILL = { suggestion: '#2A78D6', warning: '#E0A030', error: '#D9443B', subtle: '#8A8A8A' }
 
 const barSvg = (percent: number, color: keyof typeof BAR_FILL) => {
   const { max, height } = BAR_PX
