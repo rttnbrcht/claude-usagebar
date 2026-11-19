@@ -6,7 +6,7 @@ Een Claude Code-mod die een dunne balk boven het invoerveld toont met in één o
 - **Sessie**: de limiet per 5 uur, met de tijd tot de reset (↻)
 - **Week**: de limiet per 7 dagen, met de tijd tot de reset
 
-De lijnen kleuren oranje, amber vanaf 70% en rood vanaf 90%. De balk werkt bij na elke beurt en zodra een limiet verschuift. Sessie en Week zijn alleen beschikbaar met een Claude-abonnement.
+De lijnen kleuren donkergroen, amber vanaf 70% en rood vanaf 90%. De balk werkt bij na elke beurt en zodra een limiet verschuift. Sessie en Week zijn alleen beschikbaar met een Claude-abonnement.
 
 ## Gebruik
 
