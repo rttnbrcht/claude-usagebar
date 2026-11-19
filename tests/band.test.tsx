@@ -15,7 +15,7 @@ const BAND = {
   },
 } as const
 
-test('the band shows the three meters on every surface', async ($, on) => {
+test('the band shows the three meters on every surface, without percents', async ($, on) => {
   on('command.register', () => ({ value: { command: 'usagebar' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('store.get', () => ({ value: undefined }))
@@ -41,8 +41,9 @@ test('the band shows the three meters on every surface', async ($, on) => {
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.find({ type: 'Text', text: /42%/ }))?.text).toContain('42%')
-    expect((await ui.find({ type: 'Text', text: /75%/ }))?.text).toContain('75%')
+    expect((await ui.find({ type: 'Text', text: /Session/ }))?.text).toContain('Session')
+    // The bars alone say how full a limit is: no percent figures.
+    expect(await ui.find({ type: 'Text', text: /%/ })).toBeFalsy()
     if (surface === 'desktop') {
       // The desktop draws smooth bars, no block characters.
       expect(await ui.find({ type: 'Svg' })).toBeTruthy()

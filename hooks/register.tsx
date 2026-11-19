@@ -30,9 +30,9 @@ const clamp = (percent: number) => Math.max(0, Math.min(100, percent))
 const filledOf = (percent: number, width: number) =>
   Math.round((clamp(percent) / 100) * width)
 
-// Room for a bar in one third of the band, after its label, percent and reset.
+// Room for a bar in one third of the band, after its label and reset.
 const barWidth = (columns: number, label: string) =>
-  Math.max(4, Math.floor(columns / 3) - label.length - 14)
+  Math.max(4, Math.floor(columns / 3) - label.length - 9)
 
 const colorFor = (percent: number) =>
   percent >= 90 ? 'error' : percent >= 70 ? 'warning' : 'claude'
@@ -159,9 +159,6 @@ export const register: Register = on => {
                 flexShrink={0}
                 marginRight={i < meters.length - 1 ? 2 : 0}
               >
-                <Text size="footnote" tabular dimColor={!m}>
-                  {m ? `${Math.round(m.percent)}%` : '–'}
-                </Text>
                 {m && resetIn(m.resetsAt) ? (
                   <Box flexDirection="row" alignItems="center">
                     <Svg source={RESET_SVG} alt="resets in" width={RESET_PX} height={RESET_PX} />
@@ -191,7 +188,6 @@ export const register: Register = on => {
                 <Text dimColor>{label} </Text>
                 <Text color={m ? colorFor(m.percent) : 'subtle'}>{'━'.repeat(filled)}</Text>
                 <Text dimColor>{'─'.repeat(width - filled)}</Text>
-                <Text dimColor={!m}> {m ? `${Math.round(m.percent)}%` : '–'}</Text>
                 <Text dimColor>{m ? resetLabel(m.resetsAt) : ''}</Text>
               </Text>
             </Box>
