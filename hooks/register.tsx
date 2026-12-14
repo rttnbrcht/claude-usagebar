@@ -13,15 +13,20 @@ const toUsage = (u: SessionUsage): Usage => {
     return found ? { percent: found.percentUsed, resetsAt: found.resetsAt } : null
   }
 
+  // Against the compaction window, as the app's context panel and /context count;
+  // the model's whole window (the status line's figure) only without a breakdown.
+  const percent = u.context.breakdown?.percentage ?? u.context.percent
+
   return {
-    context: u.context.percent === undefined ? null : { percent: u.context.percent },
+    context: percent === undefined ? null : { percent },
     session: limit('five_hour'),
     weekly: limit('seven_day'),
   }
 }
 
 const refresh = async ($: EngineInterface) => {
-  const u = toUsage(await $.session.usage())
+  // `summary` estimates locally: no token-count requests.
+  const u = toUsage(await $.session.usage({ breakdown: 'summary' }))
   await update($, usage, () => u)
 }
 
