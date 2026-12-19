@@ -1,6 +1,8 @@
 # usagebar
 
-A Claude Code mod that shows your usage in a thin bar above the prompt, in the desktop app and in the terminal:
+A Claude Code mod that shows your usage in a thin bar above the prompt, in the desktop app and in the terminal.
+
+![The usage bar above the prompt in the desktop app, with blue bars for Context, Session and Week](docs/usagebar.png)
 
 - **Context**: how full the context is, measured against the point where Claude Code compacts the conversation
 - **Session**: your 5-hour limit, with the time until it resets
